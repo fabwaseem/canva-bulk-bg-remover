@@ -1,0 +1,201 @@
+.popup-container {
+  width: 350px;
+  min-height: 400px;
+  padding: 20px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  background: #ffffff;
+  color: #333;
+}
+
+.header {
+  text-align: center;
+  margin-bottom: 20px;
+  border-bottom: 1px solid #eee;
+  padding-bottom: 15px;
+}
+
+.header img {
+  width: 32px;
+  height: 32px;
+  margin-bottom: 8px;
+}
+
+.header h1 {
+  font-size: 18px;
+  margin: 0;
+  color: #333;
+  font-weight: 600;
+}
+
+.content {
+  margin-bottom: 20px;
+}
+
+.status-indicator {
+  padding: 10px;
+  border-radius: 6px;
+  margin-bottom: 15px;
+  font-weight: 500;
+  text-align: center;
+}
+
+.status-indicator.success {
+  background-color: #d1f2eb;
+  color: #0d7043;
+  border: 1px solid #7dd3a0;
+}
+
+.status-indicator.error {
+  background-color: #fdeaea;
+  color: #b91c1c;
+  border: 1px solid #f87171;
+}
+
+.folder-url {
+  font-size: 12px;
+  color: #666;
+  word-break: break-all;
+  background: #f8f9fa;
+  padding: 8px;
+  border-radius: 4px;
+  margin-bottom: 15px;
+}
+
+.primary-button {
+  width: 100%;
+  padding: 12px;
+  background: #8b5cf6;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.primary-button:hover {
+  background: #7c3aed;
+}
+
+.primary-button:disabled {
+  background: #d1d5db;
+  cursor: not-allowed;
+}
+
+.secondary-button {
+  width: 100%;
+  padding: 10px;
+  background: transparent;
+  color: #8b5cf6;
+  border: 1px solid #8b5cf6;
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.secondary-button:hover {
+  background: #8b5cf6;
+  color: white;
+}
+
+.processing-status {
+  text-align: center;
+  padding: 20px 0;
+}
+
+.spinner {
+  width: 24px;
+  height: 24px;
+  border: 2px solid #e5e7eb;
+  border-top: 2px solid #8b5cf6;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin: 0 auto 10px;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.progress {
+  margin-top: 15px;
+}
+
+.progress-bar {
+  width: 100%;
+  height: 8px;
+  background: #e5e7eb;
+  border-radius: 4px;
+  overflow: hidden;
+  margin-bottom: 5px;
+}
+
+.progress-fill {
+  height: 100%;
+  background: #8b5cf6;
+  transition: width 0.3s ease;
+}
+
+.progress-text {
+  font-size: 12px;
+  color: #666;
+}
+
+.not-canva-folder {
+  text-align: center;
+}
+
+.not-canva-folder p {
+  margin: 15px 0;
+  line-height: 1.4;
+}
+
+.not-canva-folder code {
+  background: #f1f5f9;
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-size: 11px;
+  color: #334155;
+}
+
+.message {
+  padding: 10px;
+  border-radius: 6px;
+  margin-top: 15px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.message.success {
+  background: #d1f2eb;
+  color: #0d7043;
+  border: 1px solid #7dd3a0;
+}
+
+.message.error {
+  background: #fdeaea;
+  color: #b91c1c;
+  border: 1px solid #f87171;
+}
+
+.message.info {
+  background: #dbeafe;
+  color: #1e40af;
+  border: 1px solid #93c5fd;
+}
+
+.footer {
+  border-top: 1px solid #eee;
+  padding-top: 15px;
+  text-align: center;
+}
+
+.footer p {
+  margin: 0;
+  font-size: 11px;
+  color: #666;
+  line-height: 1.3;
+}
