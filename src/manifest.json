@@ -19,20 +19,38 @@
   },
   "background": {
     "{{chrome}}.service_worker": "src/background.ts",
-    "{{firefox}}.scripts": ["src/background.ts"]
+    "{{firefox}}.scripts": [
+      "src/background.ts"
+    ]
   },
   "permissions": [
     "activeTab",
     "scripting",
-    "notifications"
+    "notifications",
+    "downloads",
+    "storage"
   ],
   "host_permissions": [
     "https://www.canva.com/*"
   ],
   "content_scripts": [
     {
-      "matches": ["https://www.canva.com/*"],
-      "js": ["src/content.ts"]
+      "matches": [
+        "https://www.canva.com/*"
+      ],
+      "js": [
+        "src/content.ts"
+      ]
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "src/inject.js"
+      ],
+      "matches": [
+        "https://www.canva.com/*"
+      ]
     }
   ]
 }

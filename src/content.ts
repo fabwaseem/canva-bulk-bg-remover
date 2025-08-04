@@ -5,31 +5,105 @@ class CanvaBulkBgRemover {
   private currentImageIndex = 0;
   private totalImages = 0;
   private imageButtons: HTMLElement[] = [];
+  private downloadEnabled = true;
+  private downloadedCount = 0;
 
   constructor() {
     this.setupMessageListener();
+    this.injectUrlInterceptor();
+    this.setupDownloadUrlListener();
   }
 
   private setupMessageListener() {
     browser.runtime.onMessage.addListener(
       (message: any, sender: any, sendResponse: (response?: any) => void) => {
-        if (message.action === 'startBulkRemoval') {
+        if (message.action === "startBulkRemoval") {
           this.startBulkBackgroundRemoval()
-            .then(result => sendResponse(result))
-            .catch(error => sendResponse({ success: false, error: error.message }));
+            .then((result) => sendResponse(result))
+            .catch((error) =>
+              sendResponse({ success: false, error: error.message })
+            );
           return true; // Will respond asynchronously
-        } else if (message.action === 'checkCanvaFolder') {
+        } else if (message.action === "checkCanvaFolder") {
           const result = this.checkIfCanvaFolder();
           sendResponse(result);
-        } else if (message.action === 'getStatus') {
+        } else if (message.action === "getStatus") {
           sendResponse({
             isProcessing: this.isProcessing,
             currentImageIndex: this.currentImageIndex,
-            totalImages: this.totalImages
+            totalImages: this.totalImages,
+            downloadedCount: this.downloadedCount,
+          });
+        } else if (message.action === "toggleDownload") {
+          this.downloadEnabled = message.enabled;
+          sendResponse({
+            success: true,
+            downloadEnabled: this.downloadEnabled,
           });
         }
       }
     );
+  }
+
+  private injectUrlInterceptor() {
+    try {
+      const script = document.createElement("script");
+      script.src = browser.runtime.getURL("src/inject.js");
+      script.onload = () => {
+        console.log("URL interceptor script injected successfully");
+        script.remove();
+      };
+      script.onerror = () => {
+        console.error("Failed to inject URL interceptor script");
+        script.remove();
+      };
+      (document.head || document.documentElement).appendChild(script);
+    } catch (error) {
+      console.error("Error injecting URL interceptor:", error);
+    }
+  }
+
+  private setupDownloadUrlListener() {
+    // Monitor DOM changes to detect when hidden download URLs are added
+    const observer = new MutationObserver((mutations) => {
+      mutations.forEach((mutation) => {
+        if (mutation.addedNodes) {
+          this.checkForDownloadUrl();
+        }
+      });
+    });
+
+    observer.observe(document.body, { childList: true, subtree: true });
+  }
+
+  private checkForDownloadUrl() {
+    const hiddenUrlElement = document.getElementById("hiddenDownloadUrl");
+    if (hiddenUrlElement && this.downloadEnabled) {
+      const extractedUrl = hiddenUrlElement.textContent;
+      if (extractedUrl) {
+        console.log("Found download URL:", extractedUrl);
+        this.handleDownloadUrl(extractedUrl);
+        hiddenUrlElement.remove();
+      }
+    }
+  }
+
+  private async handleDownloadUrl(url: string) {
+    try {
+      const response = await browser.runtime.sendMessage({
+        type: "DOWNLOAD_IMAGE",
+        url: url,
+      });
+
+      if (response.success) {
+        this.downloadedCount++;
+        console.log(`Downloaded image: ${response.filename}`);
+      } else {
+        console.error("Download failed:", response.error);
+      }
+    } catch (error) {
+      console.error("Error handling download URL:", error);
+    }
   }
 
   public checkIfCanvaFolder(): { isCanvaFolder: boolean; folderUrl?: string } {
@@ -43,14 +117,22 @@ class CanvaBulkBgRemover {
     return { isCanvaFolder: false };
   }
 
-  private async startBulkBackgroundRemoval(): Promise<{ success: boolean; message: string; processed?: number }> {
+  private async startBulkBackgroundRemoval(): Promise<{
+    success: boolean;
+    message: string;
+    processed?: number;
+  }> {
     if (this.isProcessing) {
-      return { success: false, message: 'Already processing images' };
+      return { success: false, message: "Already processing images" };
     }
 
     const folderCheck = this.checkIfCanvaFolder();
     if (!folderCheck.isCanvaFolder) {
-      return { success: false, message: 'Not in a Canva folder. Please navigate to a Canva folder first.' };
+      return {
+        success: false,
+        message:
+          "Not in a Canva folder. Please navigate to a Canva folder first.",
+      };
     }
 
     this.isProcessing = true;
@@ -59,16 +141,19 @@ class CanvaBulkBgRemover {
     try {
       // Get all image buttons directly without relying on container
       // Look for divs with role="button" and the three stable classes
-      this.imageButtons = Array.from(document.querySelectorAll('div[role="button"]')).filter(
-        (div) => div.classList.contains('Fjcg6g') &&
-                 div.classList.contains('Lmvvew') &&
-                 div.classList.contains('_3zJSg')
+      this.imageButtons = Array.from(
+        document.querySelectorAll('div[role="button"]')
+      ).filter(
+        (div) =>
+          div.classList.contains("Fjcg6g") &&
+          div.classList.contains("Lmvvew") &&
+          div.classList.contains("_3zJSg")
       ) as HTMLElement[];
 
       this.totalImages = this.imageButtons.length;
 
       if (this.totalImages === 0) {
-        throw new Error('No images found in this folder.');
+        throw new Error("No images found in this folder.");
       }
 
       console.log(`Found ${this.totalImages} images to process`);
@@ -85,14 +170,14 @@ class CanvaBulkBgRemover {
       return {
         success: true,
         message: `Successfully processed ${this.totalImages} images`,
-        processed: this.totalImages
+        processed: this.totalImages,
       };
-
     } catch (error) {
-      console.error('Error during bulk processing:', error);
+      console.error("Error during bulk processing:", error);
       return {
         success: false,
-        message: error instanceof Error ? error.message : 'Unknown error occurred'
+        message:
+          error instanceof Error ? error.message : "Unknown error occurred",
       };
     } finally {
       this.isProcessing = false;
@@ -100,8 +185,20 @@ class CanvaBulkBgRemover {
     }
   }
 
-  private async processImage(imageButton: HTMLElement, imageNumber: number): Promise<void> {
+  private async processImage(
+    imageButton: HTMLElement,
+    imageNumber: number
+  ): Promise<void> {
     console.log(`Processing image ${imageNumber}/${this.totalImages}`);
+
+    // Try to get image name from various possible selectors
+    const imageName = this.getImageName(imageButton, imageNumber);
+
+    // Set current image name for download
+    await browser.runtime.sendMessage({
+      type: "SET_CURRENT_IMAGE_NAME",
+      imageName: imageName,
+    });
 
     // Click on the image to open it
     imageButton.click();
@@ -113,7 +210,9 @@ class CanvaBulkBgRemover {
     const bgRemoverButton = await this.waitForBgRemoverButton();
 
     if (!bgRemoverButton) {
-      console.warn(`BG Remover button not found for image ${imageNumber}, skipping...`);
+      console.warn(
+        `BG Remover button not found for image ${imageNumber}, skipping...`
+      );
       await this.goBackToFolder();
       return;
     }
@@ -122,29 +221,87 @@ class CanvaBulkBgRemover {
     bgRemoverButton.click();
     console.log(`Clicked BG Remover for image ${imageNumber}`);
 
-    // Wait for background removal to complete by monitoring the download button
-    const downloadReady = await this.waitForDownloadButtonReady();
+    // Wait for background removal to complete
+    await this.waitForBackgroundRemovalComplete();
 
-    if (!downloadReady) {
-      console.warn(`Download button not ready for image ${imageNumber}, skipping download...`);
-      await this.goBackToFolder();
-      return;
+    // If download is enabled, trigger download process
+    if (this.downloadEnabled) {
+      await this.triggerDownload();
     }
-
-    // Download the processed image
-    await this.downloadImage(imageNumber);
 
     // Go back to the folder view
     await this.goBackToFolder();
   }
 
-  private async waitForBgRemoverButton(maxWaitTime = 10000): Promise<HTMLElement | null> {
+  private getImageName(imageButton: HTMLElement, imageNumber: number): string {
+    // Try to find image name from various selectors
+    const possibleSelectors = [
+      'span.okuB5A[role="none"]',
+      "[aria-label]",
+      "img[alt]",
+      "[title]",
+    ];
+
+    for (const selector of possibleSelectors) {
+      try {
+        const element =
+          imageButton.querySelector(selector) ||
+          imageButton.closest("div")?.querySelector(selector);
+
+        if (element) {
+          const name =
+            element.getAttribute("aria-label") ||
+            element.getAttribute("alt") ||
+            element.getAttribute("title") ||
+            element.textContent?.trim();
+
+          if (name && name.length > 0) {
+            return this.sanitizeFilename(name);
+          }
+        }
+      } catch (error) {
+        console.warn(`Error getting name with selector ${selector}:`, error);
+      }
+    }
+
+    // Fallback to generic name with timestamp
+    const timestamp = new Date()
+      .toISOString()
+      .slice(0, 19)
+      .replace(/[:.]/g, "-");
+    return `canva-image-${imageNumber}-${timestamp}`;
+  }
+
+  private sanitizeFilename(filename: string): string {
+    // Remove or replace invalid filename characters
+    return filename
+      .replace(/[<>:"/\\|?*]/g, "-")
+      .replace(/\s+/g, "_")
+      .substring(0, 100); // Limit length
+  }
+
+  private async triggerDownload(): Promise<void> {
+    // Wait a bit for any download URLs to be intercepted
+    await this.sleep(1000);
+
+    // Send message to inject script to trigger any pending downloads
+    window.postMessage({ type: "TRIGGER_DOWNLOAD" }, "*");
+
+    // Wait for download to process
+    await this.sleep(2000);
+  }
+  private async waitForBgRemoverButton(
+    maxWaitTime = 10000
+  ): Promise<HTMLElement | null> {
     const startTime = Date.now();
 
     while (Date.now() - startTime < maxWaitTime) {
-      const button = document.querySelector('button[aria-label="BG Remover"]') as HTMLElement;
+      const button = document.querySelector(
+        'button[aria-label="BG Remover"]'
+      ) as HTMLElement;
 
-      if (button && button.offsetParent !== null) { // Check if button is visible
+      if (button && button.offsetParent !== null) {
+        // Check if button is visible
         return button;
       }
 
@@ -154,53 +311,27 @@ class CanvaBulkBgRemover {
     return null;
   }
 
-  private async waitForDownloadButtonReady(maxWaitTime = 60000): Promise<boolean> {
+  private async waitForBackgroundRemovalComplete(
+    maxWaitTime = 30000
+  ): Promise<void> {
     const startTime = Date.now();
-    console.log('Waiting for background removal to complete and download button to be ready...');
 
+    // Wait for the background removal process to complete
+    // This is a bit tricky as we need to detect when Canva has finished processing
+    // We'll wait for any loading indicators to disappear
     while (Date.now() - startTime < maxWaitTime) {
-      // Look for the download button with the arrow down SVG
-      const downloadButton = document.querySelector('button[aria-label="Download"]') as HTMLElement;
+      // Check if there are any loading spinners or processing indicators
+      const loadingIndicators = document.querySelectorAll(
+        '[role="progressbar"], .loading, [aria-label*="Loading"], [aria-label*="Processing"]'
+      );
 
-      if (downloadButton && downloadButton.offsetParent !== null) {
-        // Check if the button contains the arrow down SVG (indicates BG removal is complete)
-        const arrowDownSvg = downloadButton.querySelector('svg path[d*="m11.25 15.85"]');
-
-        if (arrowDownSvg) {
-          console.log('Download button is ready with arrow down icon');
-          // Wait a bit more to ensure the image is fully loaded
-          await this.sleep(1000);
-          return true;
-        }
-
-        // Also check for any loading indicators in the button
-        const loadingIndicator = downloadButton.querySelector('[role="progressbar"], .loading, .spinner');
-        if (loadingIndicator) {
-          console.log('Download button still has loading indicator, waiting...');
-        }
+      if (loadingIndicators.length === 0) {
+        // Wait a bit more to ensure processing is complete
+        await this.sleep(2000);
+        break;
       }
 
       await this.sleep(1000);
-    }
-
-    console.warn('Download button did not become ready within timeout');
-    return false;
-  }
-
-  private async downloadImage(imageNumber: number): Promise<void> {
-    console.log(`Downloading processed image ${imageNumber}`);
-
-    // Find and click the download button
-    const downloadButton = document.querySelector('button[aria-label="Download"]') as HTMLElement;
-
-    if (downloadButton && downloadButton.offsetParent !== null) {
-      downloadButton.click();
-      console.log(`Initiated download for image ${imageNumber}`);
-
-      // Wait a bit for the download to start
-      await this.sleep(1500);
-    } else {
-      console.warn(`Download button not found for image ${imageNumber}`);
     }
   }
 
@@ -214,8 +345,8 @@ class CanvaBulkBgRemover {
       '[aria-label*="Close"]',
       'button[data-testid*="back"]',
       'button[data-testid*="close"]',
-      '.back-button',
-      '.close-button'
+      ".back-button",
+      ".close-button",
     ];
 
     for (const selector of backSelectors) {
@@ -228,13 +359,13 @@ class CanvaBulkBgRemover {
     }
 
     // If no back button found, try using browser back
-    console.warn('No back button found, using browser navigation');
+    console.warn("No back button found, using browser navigation");
     window.history.back();
     await this.sleep(2000);
   }
 
   private sleep(ms: number): Promise<void> {
-    return new Promise(resolve => setTimeout(resolve, ms));
+    return new Promise((resolve) => setTimeout(resolve, ms));
   }
 }
 
