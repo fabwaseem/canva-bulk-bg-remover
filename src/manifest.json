@@ -11,11 +11,10 @@
     "96": "icon/96.png",
     "128": "icon/128.png"
   },
-  "{{chrome}}.action": {
-    "default_popup": "src/popup.html"
-  },
-  "{{firefox}}.browser_action": {
-    "default_popup": "src/popup.html"
+  "{{chrome}}.action": {},
+  "{{firefox}}.browser_action": {},
+  "{{chrome}}.side_panel": {
+    "default_path": "src/sidepanel.html"
   },
   "background": {
     "{{chrome}}.service_worker": "src/background.ts",
@@ -28,7 +27,8 @@
     "scripting",
     "notifications",
     "downloads",
-    "storage"
+    "storage",
+    "sidePanel"
   ],
   "host_permissions": [
     "https://www.canva.com/*"

@@ -1,9 +1,9 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import Popup from "./pages/Popup";
+import SidePanel from "./pages/SidePanel";
 
 ReactDOM.createRoot(document.body).render(
   <React.StrictMode>
-    <Popup />
+    <SidePanel />
   </React.StrictMode>
 );

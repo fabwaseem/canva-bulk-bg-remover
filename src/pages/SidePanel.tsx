@@ -8,7 +8,7 @@ interface ProcessingStatus {
   downloadedCount: number;
 }
 
-export default function Popup() {
+export default function SidePanel() {
   const [isCanvaFolder, setIsCanvaFolder] = useState(false);
   const [folderUrl, setFolderUrl] = useState("");
   const [processing, setProcessing] = useState(false);
@@ -179,7 +179,7 @@ export default function Popup() {
 
   // Poll for status updates when processing
   useEffect(() => {
-    let interval: number;
+    let interval: NodeJS.Timeout | undefined;
 
     if (processing || status.isProcessing) {
       interval = setInterval(getStatus, 1000);
@@ -189,10 +189,11 @@ export default function Popup() {
       if (interval) clearInterval(interval);
     };
   }, [processing, status.isProcessing]);
+
   return (
-    <div className="w-96 bg-gradient-to-br from-slate-50 to-white">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-white flex flex-col">
       {/* Header */}
-      <div className="bg-gradient-to-r from-purple-600 to-blue-600 p-6 text-white">
+      <div className="bg-gradient-to-r from-purple-600 to-blue-600 p-6 text-white sticky top-0 z-10">
         <div className="flex items-center justify-center space-x-3">
           <div className="w-10 h-10 bg-white/20 rounded-lg flex items-center justify-center">
             <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
@@ -220,6 +221,26 @@ export default function Popup() {
               <p className="text-green-600 text-xs mt-2 break-all bg-green-100 p-2 rounded-lg">
                 {folderUrl}
               </p>
+            </div>
+
+            {/* Download Controls */}
+            <div className="bg-white border border-gray-200 rounded-xl p-4 space-y-3">
+              <h3 className="text-sm font-semibold text-gray-700">Download Settings</h3>
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-gray-600">Auto-download processed images</span>
+                <button
+                  onClick={toggleDownload}
+                  className={`relative inline-flex h-6 w-11 items-center rounded-full ${
+                    downloadEnabled ? 'bg-purple-600' : 'bg-gray-200'
+                  } transition-colors focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2`}
+                >
+                  <span
+                    className={`${
+                      downloadEnabled ? 'translate-x-6' : 'translate-x-1'
+                    } inline-block h-4 w-4 transform rounded-full bg-white transition`}
+                  />
+                </button>
+              </div>
             </div>
 
             {/* Action Button or Processing Status */}
@@ -282,6 +303,46 @@ export default function Popup() {
                 </div>
               </div>
             )}
+
+            {/* Downloaded Images Section */}
+            {downloadedImages.length > 0 && (
+              <div className="bg-white border border-gray-200 rounded-xl p-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-semibold text-gray-700">
+                    Downloaded Images ({downloadedImages.length})
+                  </h3>
+                  <div className="flex space-x-2">
+                    <button
+                      onClick={downloadCsv}
+                      className="text-xs px-3 py-1 bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200 transition-colors"
+                    >
+                      Export CSV
+                    </button>
+                    <button
+                      onClick={clearDownloadHistory}
+                      className="text-xs px-3 py-1 bg-red-100 text-red-700 rounded-lg hover:bg-red-200 transition-colors"
+                    >
+                      Clear
+                    </button>
+                  </div>
+                </div>
+                <div className="max-h-32 overflow-y-auto space-y-1">
+                  {downloadedImages.slice(-5).map((img, index) => (
+                    <div key={index} className="text-xs p-2 bg-gray-50 rounded">
+                      <div className="font-medium text-gray-700">{img.filename}</div>
+                      <div className="text-gray-500">
+                        {new Date(img.timestamp).toLocaleString()}
+                      </div>
+                    </div>
+                  ))}
+                  {downloadedImages.length > 5 && (
+                    <div className="text-xs text-gray-500 text-center py-1">
+                      ... and {downloadedImages.length - 5} more
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         ) : (
           <div className="text-center space-y-4">
@@ -315,10 +376,21 @@ export default function Popup() {
             </button>
           </div>
         )}
+
+        {/* Message Display */}
+        {message && (
+          <div className={`p-3 rounded-lg text-sm ${
+            message.includes('✅') 
+              ? 'bg-green-100 text-green-800 border border-green-200' 
+              : 'bg-red-100 text-red-800 border border-red-200'
+          }`}>
+            {message}
+          </div>
+        )}
       </div>
 
       {/* Footer */}
-      <div className="border-t border-gray-200 p-4 bg-gray-50">
+      <div className="border-t border-gray-200 p-4 bg-gray-50 mt-auto">
         <div className="space-y-2 text-xs text-gray-600">
           <p className="flex items-center space-x-1">
             <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 24 24">

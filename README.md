@@ -50,14 +50,14 @@ A Chrome1. T3. The extension will automatically:
 
 ### Step 2: Configure Download Settings
 
-1. Click the extension icon to open the popup
+1. Click the extension icon to open the side panel
 2. Toggle "Auto-download processed images" if you want to save files locally
 3. The extension will create a "canva-bg-removed" folder in your Downloads directory
 
 ### Step 3: Start Bulk Removal
 
 1. Click the extension icon in your Chrome toolbar
-2. The popup will show "✅ Canva Folder Detected" if you're in the right place
+2. The side panel will show "✅ Canva Folder Detected" if you're in the right place
 3. Click "Start Bulk BG Removal"
 4. The extension will automatically:
    - Click on each image in the folder
@@ -69,7 +69,7 @@ A Chrome1. T3. The extension will automatically:
 
 ### Step 3: Monitor Progress
 
-- The popup shows real-time progress with download counter
+- The side panel shows real-time progress with download counter
 - You can see which image is currently being processed
 - A progress bar shows completion percentage
 - Download count is updated in real-time
@@ -106,7 +106,7 @@ A Chrome1. T3. The extension will automatically:
 
 1. **Content Script**: Injected into Canva pages to interact with the DOM
 2. **URL Interceptor**: Captures download URLs from Canva's network requests
-3. **Popup Interface**: Provides user controls, download settings, and status updates
+3. **Side Panel Interface**: Provides user controls, download settings, and status updates
 4. **Background Script**: Handles extension lifecycle, downloads, and storage
 5. **Download Manager**: Automatically downloads processed images and tracks statistics
 

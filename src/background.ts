@@ -17,10 +17,18 @@ browser.runtime.onInstalled.addListener((details) => {
   browser.storage.local.set({ downloadedImages: [] });
 });
 
-// Handle extension icon click and popup
+// Handle extension icon click to open sidepanel
 browser.action.onClicked.addListener(async (tab) => {
   if (tab.url?.includes("canva.com")) {
-    console.log("Opening popup for Canva page");
+    console.log("Opening sidepanel for Canva page");
+    try {
+      // Use chrome.sidePanel API for Chromium browsers
+      if (typeof chrome !== 'undefined' && chrome.sidePanel && tab.windowId) {
+        await chrome.sidePanel.open({ windowId: tab.windowId });
+      }
+    } catch (error) {
+      console.error("Failed to open sidepanel:", error);
+    }
   } else {
     // Show notification for non-Canva pages
     browser.notifications.create({
@@ -32,7 +40,7 @@ browser.action.onClicked.addListener(async (tab) => {
   }
 });
 
-// Listen for messages from content script or popup
+// Listen for messages from content script or sidepanel
 browser.runtime.onMessage.addListener(async (message, sender, sendResponse) => {
   console.log("Background received message:", message);
 
